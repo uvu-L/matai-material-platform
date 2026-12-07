@@ -6,6 +6,7 @@ import streamlit as st
 import pandas as pd
 import numpy as np
 import matplotlib.pyplot as plt
+import matplotlib.font_manager as fm
 import seaborn as sns
 from ucimlrepo import fetch_ucirepo
 from sklearn.model_selection import train_test_split, KFold, cross_val_score
@@ -13,6 +14,44 @@ from sklearn.linear_model import LinearRegression
 from sklearn.ensemble import RandomForestRegressor, GradientBoostingRegressor
 from sklearn.metrics import r2_score, mean_absolute_error, mean_squared_error
 from sklearn.inspection import permutation_importance
+from pathlib import Path
+
+# ---------------------------- 中文绘图字体 ----------------------------
+# Streamlit Cloud 默认环境可能没有中文字体，导致 Matplotlib 图表标题/坐标轴显示方框。
+# 仓库根目录的 packages.txt 会安装 fonts-noto-cjk；这里自动寻找并注册字体。
+def configure_chinese_font():
+    candidates = [
+        "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+        "/usr/share/fonts/opentype/noto/NotoSansCJKsc-Regular.otf",
+        "/usr/share/fonts/truetype/wqy/wqy-microhei.ttc",
+    ]
+    for font_path in candidates:
+        if Path(font_path).exists():
+            try:
+                fm.fontManager.addfont(font_path)
+                font_name = fm.FontProperties(fname=font_path).get_name()
+                plt.rcParams["font.family"] = "sans-serif"
+                plt.rcParams["font.sans-serif"] = [font_name, "DejaVu Sans"]
+                plt.rcParams["axes.unicode_minus"] = False
+                return font_name
+            except Exception:
+                pass
+    # 兜底：遍历系统字体目录，兼容不同 Linux 镜像路径。
+    for font_path in fm.findSystemFonts():
+        if any(key in Path(font_path).name.lower() for key in ("notosanscjk", "wqy", "simhei")):
+            try:
+                fm.fontManager.addfont(font_path)
+                font_name = fm.FontProperties(fname=font_path).get_name()
+                plt.rcParams["font.family"] = "sans-serif"
+                plt.rcParams["font.sans-serif"] = [font_name, "DejaVu Sans"]
+                plt.rcParams["axes.unicode_minus"] = False
+                return font_name
+            except Exception:
+                continue
+    plt.rcParams["axes.unicode_minus"] = False
+    return None
+
+CHINESE_FONT = configure_chinese_font()
 
 # ---------------------------- 页面基础配置 ----------------------------
 st.set_page_config(page_title="MatAI｜材料性能智能预测平台", page_icon="🧪", layout="wide", initial_sidebar_state="expanded")
